@@ -336,8 +336,8 @@ void RSP_ProcessDList()
 		FBSplit_NoteOrigin(*REG.VI_ORIGIN);
 		const bool skipHidden = s_skipHiddenRendering && config.frameBufferEmulation.enable == 0;
 		// split mode: a hidden list is skipped the same way if it draws only
-		// into main buffers
-		const bool splitHidden = s_skipHiddenRendering && !skipHidden && FBSplit_Active();
+		// into main buffers, unless the re-run draws them (FBSplit_FullRerun)
+		const bool splitHidden = s_skipHiddenRendering && !skipHidden && FBSplit_Active() && !FBSplit_FullRerun();
 		if (s_skipRendering || skipHidden || splitHidden) {
 			u32 segments[16];
 			memcpy(segments, gSP.segment, sizeof(segments));
@@ -368,6 +368,13 @@ void RSP_ProcessDList()
 			}
 			if (s_skipRendering)
 				++s_renderedDLists;
+		}
+		// the re-runs of this frame compare with what its lists do now
+		if (!splitHidden && FBSplit_Recording()) {
+			u32 segments[16];
+			memcpy(segments, gSP.segment, sizeof(segments));
+			bool skip;
+			FBSplit_WalkHidden(segments, &skip);
 		}
 		if (splitHidden)
 			FBSplit_BeginHiddenRun();
