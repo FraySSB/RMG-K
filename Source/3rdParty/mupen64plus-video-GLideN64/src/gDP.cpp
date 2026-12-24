@@ -23,6 +23,7 @@
 #include "Performance.h"
 #include "DisplayWindow.h"
 #include "FrameBufferSplit.h"
+#include "FrameBufferLight.h"
 #include "FBByteCmp.h"
 #include "FBProv.h"
 #include "FBDrawnRead.h"
@@ -236,7 +237,11 @@ void gDPSetColorImage( u32 format, u32 size, u32 width, u32 address )
 	gDP.colorImage.address = address;
 
 	frameBufferList().saveBuffer(address, static_cast<u16>(format), static_cast<u16>(size), static_cast<u16>(width), false);
-	FBSplit_OnColorImage(address, width, size);
+	if (!g_fbLight) {
+		if (address != gDP.depthImageAddress && !FBSplit_IsMain(address, width, size))
+			FBLight_NoteUse();
+		FBSplit_OnColorImage(address, width, size);
+	}
 
 #ifdef DEBUG_DUMP
 	DebugMsg( DEBUG_NORMAL, "gDPSetColorImage( %s, %s, %i, 0x%08X );\n",
@@ -518,8 +523,17 @@ bool CheckForFrameBufferTexture(u32 _address, u32 _width, u32 _bytes, const FBLm
 	s_nativeLoad = nullptr;
 	// RMG-K exact load mapping (FBLoadMap.h): the load writes over the TMEM tags it meets
 	FBLoadMap_Discard(_ld.tmem, _loadWords(_ld), _ld.size == G_IM_SIZ_32b);
-	if (!config.frameBufferEmulation.enable)
-		return false;
+	if (!config.frameBufferEmulation.enable) {
+		if (!g_fbLight)
+			return false;
+		const bool tile = gDP.loadTile->loadType == LOADTYPE_TILE && gDP.loadTile->lrs >= gDP.loadTile->uls &&
+			gDP.loadTile->lrt >= gDP.loadTile->ult;
+		if (!FBLight_Load({ tile ? FBLightLoad::Tile : FBLightLoad::Block, _address, _bytes,
+			tile ? ((gDP.loadTile->lrs - gDP.loadTile->uls + 1) << gDP.textureImage.size >> 1) : _bytes,
+			tile ? gDP.loadTile->lrt - gDP.loadTile->ult + 1 : 1U, tile ? gDP.textureImage.bpl : 0U,
+			gDP.textureImage.width, gDP.textureImage.size }))
+			return false;
+	}
 
 	FrameBufferList & fbList = frameBufferList();
 	// RMG-K lockstep: a load that lies inside a copy of the picture
@@ -537,7 +551,7 @@ bool CheckForFrameBufferTexture(u32 _address, u32 _width, u32 _bytes, const FBLm
 	bool bRes = pBuffer != nullptr && pBuffer->m_readable;
 	while (bRes && !lockCopy) {
 		if ((config.generalEmulation.hacks & hack_blurPauseScreen) != 0) {
-			if (gDP.colorImage.address == gDP.depthImageAddress && pBuffer->m_copiedToRdram && !FBSplit_Active()) {
+			if (gDP.colorImage.address == gDP.depthImageAddress && pBuffer->m_copiedToRdram && !FBSplit_Private()) {
 				memcpy(RDRAM + gDP.depthImageAddress,
 					RDRAM + pBuffer->m_startAddress,
 					(pBuffer->m_width*pBuffer->m_height) << pBuffer->m_size >> 1);
@@ -625,6 +639,8 @@ bool CheckForFrameBufferTexture(u32 _address, u32 _width, u32 _bytes, const FBLm
 		break;
 	}
 
+	if (bRes || s_nativeLoad != nullptr)
+		FBLight_NoteUse();
 	if (!FBLoadMap_On()) {
 		// plain frame buffer emulation: the load tile samples the buffer from the load's origin, and every tile at the
 		// load tile's first TMEM word takes its state (GLideN64's rules)
