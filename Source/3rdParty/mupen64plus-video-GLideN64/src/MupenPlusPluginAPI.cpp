@@ -4,6 +4,7 @@
 #include "N64.h"
 #include "RSP.h"
 #include "CameraSmooth.h"
+#include "FrameBufferSplit.h"
 
 extern "C" {
 
@@ -34,6 +35,8 @@ EXPORT m64p_error CALL PluginStartup(
 	void (*DebugCallback)(void *, int, const char *)
 )
 {
+	// RMG-K: the split frame buffer switch (RMGK_FBSPLIT) is read once, here
+	FBSplit_Enabled();
 	return api().PluginStartup(CoreLibHandle, Context, DebugCallback);
 }
 
