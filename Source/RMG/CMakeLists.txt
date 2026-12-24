@@ -147,6 +147,7 @@ if (NETPLAY)
         UserInterface/Dialog/Kaillera/KailleraWaitingGamesDialog.cpp
         UserInterface/Dialog/Lobby/LobbyClient.cpp
         UserInterface/Dialog/Lobby/CustomContent.cpp
+        UserInterface/Dialog/Lobby/CustomContentDialog.cpp
         UserInterface/Dialog/Lobby/LobbyBrowsePanels.cpp
         UserInterface/Dialog/Lobby/LobbyPanelLayout.cpp
         UserInterface/Dialog/Lobby/LobbyRoomWindow.cpp
