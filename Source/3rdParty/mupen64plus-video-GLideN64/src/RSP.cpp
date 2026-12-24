@@ -21,6 +21,7 @@
 #include "FrameBufferTransitions.h"
 #include "CameraSmooth.h"
 #include "FrameBufferSplit.h"
+#include "FBByteCmp.h"
 
 using namespace std;
 
@@ -256,6 +257,9 @@ void RSP_CheckDLCounter()
 void RSP_ProcessDList()
 {
 	FBSplit_NewCall();
+	FBBc_PullDma();	// RMG-K byte compare: what DMA and the RSP wrote since the last list
+	// RMG-K byte compare (FBByteCmp.h): the list's box in the current buffer, before the CPU runs again
+	struct BcListEnd { ~BcListEnd() { FBBc_ListEnd(); } } bcListEnd;
 	RSP.LLE = false;
 
 	if (ConfigOpen || dwnd().isResizeWindow()) {
@@ -263,6 +267,8 @@ void RSP_ProcessDList()
 		CheckInterrupts();
 		return;
 	}
+	// RMG-K diff-then-draw (FBByteCmp.h): what the CPU, DMA and RSP wrote over the buffers since, into their pictures
+	FBBc_DiffAll();
 
 	if (RSP.infloop) {
 		RSP.infloop = false;
