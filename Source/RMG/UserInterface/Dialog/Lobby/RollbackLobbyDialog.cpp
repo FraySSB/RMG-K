@@ -4734,6 +4734,7 @@ void RollbackLobbyDialog::onRoomListChanged()
                 match.players.append({ name, countries.value(name), connections.value(name) });
             match.gameOptions = gameOptionsTag(r.romMd5, r.gameOptions, r.gameOptionsPreset);
             match.gameOptionsTip = gameOptionsTip(r.romMd5, r.gameOptions, r.gameOptionsPreset);
+            markCustomCodes(r.customCodes, match.gameOptions, match.gameOptionsTip);
             matches.append(match);
             if (!r.lateJoin)
                 continue;
@@ -4769,6 +4770,7 @@ void RollbackLobbyDialog::onRoomListChanged()
         room.wiredOnly = r.wiredOnly;
         room.gameOptions = gameOptionsTag(r.romMd5, r.gameOptions, r.gameOptionsPreset);
         room.gameOptionsTip = gameOptionsTip(r.romMd5, r.gameOptions, r.gameOptionsPreset);
+        markCustomCodes(r.customCodes, room.gameOptions, room.gameOptionsTip);
 
         // Your ping to the host — the real measurement once one exists, the
         // region estimate until then — so a room can be judged before joining.
@@ -6999,6 +7001,16 @@ QString RollbackLobbyDialog::gameOptionsTag(const QString& romMd5,
     return shown.size() == 1 ? gameOptionLabels(romMd5, shown).value(0)
                              : tr("Custom (%1)", "game settings that aren't a preset, with how many options are on")
                                    .arg(shown.size());
+}
+
+void RollbackLobbyDialog::markCustomCodes(const QList<LobbyClient::LobbyGameOption>& codes, QString& tag, QString& tip)
+{
+    if (codes.isEmpty())
+        return;
+    tag = tag.isEmpty() ? tr("Custom codes") : tr("%1 + codes", "game settings and custom codes").arg(tag);
+    if (!tip.isEmpty())
+        tip += QLatin1Char('\n');
+    tip += tr("The host uses GameShark codes that don't come with RMG-K. You're asked before you join or watch.");
 }
 
 QString RollbackLobbyDialog::gameOptionsNames(const QString& romMd5,

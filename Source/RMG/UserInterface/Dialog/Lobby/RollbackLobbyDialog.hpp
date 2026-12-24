@@ -807,6 +807,8 @@ private:
     // for the set (a server from before presets). Empty for custom options.
     QString gameOptionsPresetName(const QString& romMd5, const QList<LobbyClient::LobbyGameOption>& options,
                                   const LobbyClient::LobbyGameOption& preset) const;
+    // Adds the host's custom codes to a room's tag and tip in the lists.
+    static void markCustomCodes(const QList<LobbyClient::LobbyGameOption>& codes, QString& tag, QString& tip);
     // What a room's or match's game settings are called, for a tag or the
     // Game settings list: the preset, the one option, or "Custom (n)". Its
     // stage list is in gameOptionsTip(). Hidden options aren't counted or
