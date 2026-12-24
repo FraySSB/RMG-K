@@ -5708,6 +5708,11 @@ void MainWindow::on_Lobby_SessionRequested(QString gameName, QString romFile, QS
         // And with game fixes, so its replay plays with them too.
         n02::recordingSetGameFixes(CoreGetNetplayGameFixes() != 0
             ? CoreSerializeNetplayGameFixes(CoreGetNetplayGameFixes()) : std::string());
+        // And with its host's cheats.
+        std::string cheats;
+        if (!CoreGetNetplayCheats().empty())
+            CoreSerializeNetplayCheats(CoreGetNetplayCheats(), cheats);
+        n02::recordingSetCheats(cheats);
         const std::string recAppName = "RMG-K " + CoreGetVersion();
         n02::recordingOpen(recAppName.c_str(), gameName.toStdString().c_str(),
                            localPlayer, seatCount);

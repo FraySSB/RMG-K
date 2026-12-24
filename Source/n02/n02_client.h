@@ -123,6 +123,20 @@ void recordingSetRomSettings(const std::string& romSettings);
 constexpr unsigned char KREC_GAME_FIXES_RECORD = 0x19;
 void recordingSetGameFixes(const std::string& gameFixes);
 
+// The host's cheats the next lobby capture's match is played with (RMG-Core's
+// serialized "RMGKCHT1" section), or empty for none. recordingOpen() writes
+// them as a 0x1C record (u32 length + section) after the header and any 0x16
+// to 0x1A records, in the local file only: a live replay viewer gets them
+// from the match's manifest. Readers before cheats stop at that record; a
+// match without cheats gets none, so it reads as it always did.
+//
+// A lobby capture also sets KREC_HEADER_FLAG_CHEATS in the header's flags
+// byte: with it, no record means the match had no cheats; without it, the
+// file doesn't say.
+constexpr unsigned char KREC_CHEATS_RECORD = 0x1C;
+constexpr unsigned char KREC_HEADER_FLAG_CHEATS = 0x04;
+void recordingSetCheats(const std::string& cheats);
+
 // Register a sink for replay bytes (header + every flushed record), independent
 // of local file saving. Pass nullptr to clear. Set/clear only while emulation
 // is stopped; the sink is invoked on the emulation thread during play.
@@ -322,6 +336,10 @@ std::string playbackRomSettings();
 // The game fixes a loaded .krec's match was played with (its 0x19 record),
 // empty when it had none. Empty for a stream too.
 std::string playbackGameFixes();
+
+// The host's cheats a loaded .krec's match was played with (its 0x1C record),
+// empty when it had none. Empty for a stream too.
+std::string playbackCheats();
 
 // True while the playback is a live stream rather than a file.
 bool playbackIsStream();

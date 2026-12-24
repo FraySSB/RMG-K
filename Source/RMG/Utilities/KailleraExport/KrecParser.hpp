@@ -65,6 +65,9 @@ struct KrecData
     // The game fixes it was played with (its 0x19 record, RMG-Core's
     // serialized section), empty when none.
     std::string gameFixes;
+    // The host's cheats it was played with (its 0x1C record, RMG-Core's
+    // serialized section), empty when none.
+    std::string cheats;
     std::vector<KrecChatLine> chat;
     std::vector<KrecPortChange> portChanges;
     std::vector<KrecPakMap> pakMaps;

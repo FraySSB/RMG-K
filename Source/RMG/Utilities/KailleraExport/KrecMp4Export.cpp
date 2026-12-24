@@ -14,6 +14,7 @@
 #include <QStandardPaths>
 #include <QTemporaryDir>
 
+#include <RMG-Core/Cheats.hpp>
 #include <RMG-Core/Directories.hpp>
 #include <RMG-Core/Error.hpp>
 #include <RMG-Core/GameOptions.hpp>
@@ -512,6 +513,35 @@ static bool runReplayExport(const ReplayExportOptions& options, std::string* err
             {
                 emulator.patchRom(fix.Patches);
             }
+        }
+    }
+
+    // And its host's cheats, as CoreApplyNetplayCheats does: one whose option
+    // is missing is left out, as it was in the match.
+    {
+        std::vector<CoreCheat> cheats;
+        std::string error;
+        if (!krecData.cheats.empty() && !CoreDeserializeReplayCheats(krecData.cheats, cheats))
+        {
+            error = CoreGetError();
+        }
+        std::vector<CoreCheatCode> codes;
+        for (const CoreCheat& cheat : cheats)
+        {
+            if (CoreGetNetplayCheatCodes(cheat, codes) && !emulator.addCheat(cheat.Name, codes))
+            {
+                error = "Failed to set the replay's cheats";
+                break;
+            }
+        }
+        if (!error.empty())
+        {
+            shutdownGuard();
+            if (errorMessage != nullptr)
+            {
+                *errorMessage = error;
+            }
+            return false;
         }
     }
 
