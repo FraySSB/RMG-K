@@ -601,6 +601,7 @@ SOURCE = \
     $(SRCDIR)/device/rcp/rdp/fb.c \
     $(SRCDIR)/device/rcp/rdp/rdp_core.c \
     $(SRCDIR)/device/rcp/ri/ri_controller.c \
+    $(SRCDIR)/device/rcp/rsp/coverage.c \
     $(SRCDIR)/device/rcp/rsp/rsp_core.c \
     $(SRCDIR)/device/rcp/si/si_controller.c \
     $(SRCDIR)/device/rcp/vi/vi_controller.c \

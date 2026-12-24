@@ -325,7 +325,8 @@ typedef enum {
   M64CMD_ROLLBACK_GET_SAVE_DATA,
   M64CMD_ROM_PATCH,
   M64CMD_ROLLBACK_DELTA_SAVES,
-  M64CMD_ROM_EXTRA_RAM
+  M64CMD_ROM_EXTRA_RAM,
+  M64CMD_ROM_COVERAGE
 } m64p_command;
 
 typedef enum {
@@ -386,6 +387,13 @@ typedef struct {
  * M64ERR_INPUT_INVALID), or 0 for none. The CPU, cartridge DMA and the RSP
  * reach it; code can't run from it and graphics plugins never see it. Like a
  * patch, it lasts until the ROM is closed. */
+
+/* M64CMD_ROM_COVERAGE, between M64CMD_ROM_OPEN and M64CMD_EXECUTE: ParamInt 1
+ * writes "fully covered" into RDRAM where the open ROM's display lists draw
+ * coverage as a picture, for games that smooth a still picture on the CPU. A
+ * graphics plugin that writes its pictures to RDRAM puts the real coverage
+ * over it; 2 writes the stand-in after the plugin too, so that every player of
+ * a match has the same. 0 is off. It lasts until the ROM is closed. */
 
 typedef struct {
   uint32_t address;

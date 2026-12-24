@@ -20,6 +20,7 @@
  * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
 
 #include "rsp_core.h"
+#include "coverage.h"
 
 #include <string.h>
 
@@ -30,6 +31,7 @@
 #include "device/rcp/ri/ri_controller.h"
 #include "device/rdram/rdram.h"
 #include "main/main.h"
+#include "main/rom.h"
 #if defined(PROFILE)
 #include "main/profile.h"
 #endif
@@ -369,7 +371,11 @@ void do_SP_Task(struct rsp_core* sp)
     uint32_t dp_bit_set = sp->mi->regs[MI_INTR_REG] & MI_INTR_DP;
 
     unprotect_framebuffers(&sp->dp->fb);
+    if (g_rom_coverage != COVERAGE_OFF)
+        coverage_task_start(sp);
     uint32_t rsp_cycles = rsp.doRspCycles(sp->first_run) / 2;
+    if (g_rom_coverage != COVERAGE_OFF)
+        coverage_task_end(sp);
 
     if (sp->mi->regs[MI_INTR_REG] & MI_INTR_DP && !dp_bit_set)
     {

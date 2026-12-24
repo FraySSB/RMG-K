@@ -387,6 +387,9 @@
     <ClCompile Include="..\..\src\device\rcp\rdp\rdp_core.c">
       <Filter>device\rcp\rdp</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\device\rcp\rsp\coverage.c">
+      <Filter>device\rcp\rsp</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\device\rcp\rsp\rsp_core.c">
       <Filter>device\rcp\rsp</Filter>
     </ClCompile>
@@ -733,6 +736,9 @@
     </ClInclude>
     <ClInclude Include="..\..\src\device\rcp\rdp\rdp_core.h">
       <Filter>device\rcp\rdp</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\device\rcp\rsp\coverage.h">
+      <Filter>device\rcp\rsp</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\device\rcp\rsp\rsp_core.h">
       <Filter>device\rcp\rsp</Filter>

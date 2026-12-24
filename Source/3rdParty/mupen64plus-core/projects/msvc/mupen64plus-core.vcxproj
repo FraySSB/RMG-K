@@ -364,6 +364,7 @@
     <ClCompile Include="..\..\src\device\rcp\rdp\fb.c" />
     <ClCompile Include="..\..\src\device\rcp\rdp\rdp_core.c" />
     <ClCompile Include="..\..\src\device\rcp\ri\ri_controller.c" />
+    <ClCompile Include="..\..\src\device\rcp\rsp\coverage.c" />
     <ClCompile Include="..\..\src\device\rcp\rsp\rsp_core.c" />
     <ClCompile Include="..\..\src\device\rcp\si\si_controller.c" />
     <ClCompile Include="..\..\src\device\rcp\vi\vi_controller.c" />
@@ -655,6 +656,7 @@
     <ClInclude Include="..\..\src\device\rcp\rdp\fb.h" />
     <ClInclude Include="..\..\src\device\rcp\rdp\rdp_core.h" />
     <ClInclude Include="..\..\src\device\rcp\ri\ri_controller.h" />
+    <ClInclude Include="..\..\src\device\rcp\rsp\coverage.h" />
     <ClInclude Include="..\..\src\device\rcp\rsp\rsp_core.h" />
     <ClInclude Include="..\..\src\device\rcp\si\si_controller.h" />
     <ClInclude Include="..\..\src\device\rcp\vi\vi_controller.h" />

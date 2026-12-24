@@ -66,6 +66,8 @@ static _romdatabase g_romdatabase;
 int g_rom_size = 0;
 /* Bytes of RAM past 8 MB the open ROM runs with. */
 uint32_t g_rom_extra_ram = 0;
+/* stand-in coverage for the open ROM (M64CMD_ROM_COVERAGE) */
+int g_rom_coverage = COVERAGE_OFF;
 
 m64p_rom_header   ROM_HEADER;
 rom_params        ROM_PARAMS;
@@ -162,6 +164,7 @@ m64p_error open_rom(const unsigned char* romimage, unsigned int size)
     /* Clear Byte-swapped flag, since ROM is now deleted. */
     g_RomWordsLittleEndian = 0;
     g_rom_extra_ram = 0;
+    g_rom_coverage = COVERAGE_OFF;
     /* allocate new buffer for ROM and copy into this buffer */
     g_rom_size = size;
     swap_copy_rom((uint8_t*)mem_base_u32(g_mem_base, MM_CART_ROM), romimage, size, &imagetype);
@@ -262,6 +265,7 @@ m64p_error close_rom(void)
     /* Clear Byte-swapped flag, since ROM is now deleted. */
     g_RomWordsLittleEndian = 0;
     g_rom_extra_ram = 0;
+    g_rom_coverage = COVERAGE_OFF;
     DebugMessage(M64MSG_STATUS, "Rom closed.");
 
     return M64ERR_SUCCESS;
@@ -327,6 +331,15 @@ m64p_error set_rom_extra_ram(int size)
     g_rom_extra_ram = (uint32_t)size;
     if (size != 0)
         DebugMessage(M64MSG_INFO, "Running the ROM with %d KB of extra RAM.", size / 1024);
+    return M64ERR_SUCCESS;
+}
+
+m64p_error set_rom_coverage(int mode)
+{
+    if (mode != COVERAGE_OFF && mode != COVERAGE_ON && mode != COVERAGE_KEEP)
+        return M64ERR_INPUT_INVALID;
+
+    g_rom_coverage = mode;
     return M64ERR_SUCCESS;
 }
 

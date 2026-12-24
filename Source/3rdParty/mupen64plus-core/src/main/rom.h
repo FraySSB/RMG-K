@@ -48,11 +48,16 @@ m64p_error patch_rom(const m64p_rom_patch* patches, int count);
 /* Netplay game options: RAM past 8 MB for the open ROM. See M64CMD_ROM_EXTRA_RAM. */
 m64p_error set_rom_extra_ram(int size);
 
+/* Stand-in coverage for the open ROM. See M64CMD_ROM_COVERAGE. */
+enum { COVERAGE_OFF = 0, COVERAGE_ON = 1, COVERAGE_KEEP = 2 };
+m64p_error set_rom_coverage(int mode);
+
 m64p_error open_disk(void);
 m64p_error close_disk(void);
 
 extern int g_rom_size;
 extern uint32_t g_rom_extra_ram;
+extern int g_rom_coverage;
 
 typedef struct _rom_params
 {
