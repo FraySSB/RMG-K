@@ -22,6 +22,8 @@
 #include "CameraSmooth.h"
 #include "FrameBufferSplit.h"
 #include "FBByteCmp.h"
+#include "FBDrawnRead.h"
+#include "FBLoadMap.h"
 
 using namespace std;
 
@@ -374,6 +376,7 @@ void RSP_ProcessDList()
 				(s_skipHiddenRendering ? FBSplitList::HiddenFull : FBSplitList::Shown));
 	}
 
+	FBLoadMap_BeginList();
 	switch (GBI.getMicrocodeType()) {
 	case Turbo3D:
 		RunTurbo3D();
@@ -389,8 +392,10 @@ void RSP_ProcessDList()
 		_ProcessDList();
 		break;
 	}
+	FBLoadMap_EndList();
 	FBSplit_EndList();
 	FBSplit_NoteListDrawn();
+	FBDrawn_Leave(frameBufferList().getCurrent());
 
 	if (RSP.infloop && REG.SP_STATUS) {
 		*REG.SP_STATUS &= ~(SP_STATUS_TASKDONE | SP_STATUS_HALT | SP_STATUS_BROKE);
