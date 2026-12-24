@@ -255,6 +255,7 @@ void RSP_CheckDLCounter()
 
 void RSP_ProcessDList()
 {
+	FBSplit_NewCall();
 	RSP.LLE = false;
 
 	if (ConfigOpen || dwnd().isResizeWindow()) {
