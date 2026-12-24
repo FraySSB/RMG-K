@@ -164,6 +164,8 @@ public:
 
 	void clearStatistics() { m_statistics.clear(); }
 
+	void forgetCoveragePicture() { m_coverageAddress = 0; }
+
 	enum class BgDepthCopyMode {
 		eNone = 0,
 		eCopyDone,
@@ -210,7 +212,8 @@ private:
 	void _updateTextures() const;
 	void _updateStates(DrawingState _drawingState) const;
 	void _prepareDrawTriangle(DrawingState _drawingState);
-	bool _canDraw() const;
+	bool _canDraw(bool _texrect = false) const;
+	bool _isCoveragePicture(bool _texrect) const;
 	void _drawThickLine(u32 _v0, u32 _v1, float _width, u32 _flag);
 
 	void _drawOSD(const char *_pText, float _x, float & _y);
@@ -237,6 +240,7 @@ private:
 	f32 m_maxLineWidth{ 1.0f };
 	bool m_bFlatColors{ false };
 	bool m_bBGMode{ false };
+	mutable u32 m_coverageAddress{ 0 };	// the coverage picture this display list drew, 0 none
 	BgDepthCopyMode m_depthCopyMode{ BgDepthCopyMode::eNone };
 	TexrectDrawer m_texrectDrawer;
 	OSDMessages m_osdMessages;

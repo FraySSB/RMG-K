@@ -426,6 +426,7 @@ void RSP_ProcessDList()
 		_ProcessDListFactor5();
 		break;
 	default:
+		dwnd().getDrawer().forgetCoveragePicture();
 		_ProcessDList();
 		break;
 	}

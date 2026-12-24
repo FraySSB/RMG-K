@@ -863,11 +863,30 @@ void GraphicsDrawer::_prepareDrawTriangle(DrawingState _drawingState)
 	m_modifyVertices = 0;
 }
 
-bool GraphicsDrawer::_canDraw() const
+bool GraphicsDrawer::_canDraw(bool _texrect) const
 {
 	if (g_fbLightDepth && !FBLight_DepthDraw())
 		return false;
-	return config.frameBufferEmulation.enable == 0 || frameBufferList().getCurrent() != nullptr;
+	if (config.frameBufferEmulation.enable == 0)
+		return !_isCoveragePicture(_texrect);
+	return frameBufferList().getCurrent() != nullptr;
+}
+
+// G_RM_VISCVG draws the buffer's coverage as a grey picture, which a game reads back and never shows.
+// Without frame buffer emulation it, and a copy the same list makes of it, would land on the screen.
+bool GraphicsDrawer::_isCoveragePicture(bool _texrect) const
+{
+	if (gDP.otherMode.cycleType < G_CYC_COPY && (gDP.otherMode.l & 0xFFFF4040) == 0x0FA54040) {
+		m_coverageAddress = gDP.colorImage.address;
+		return true;
+	}
+	if (m_coverageAddress == 0)
+		return false;
+	if (_texrect && gDP.textureImage.address == m_coverageAddress)
+		return true;
+	if (gDP.colorImage.address == m_coverageAddress)
+		m_coverageAddress = 0;	// a real picture again
+	return false;
 }
 
 void GraphicsDrawer::drawTriangles()
@@ -1438,7 +1457,7 @@ void GraphicsDrawer::drawTexturedRect(const TexturedRectParams & _params)
 			return;
 		}
 
-		if (_params.texrectCmd && !_canDraw())
+		if (_params.texrectCmd && !_canDraw(true))
 			return;
 	}
 
