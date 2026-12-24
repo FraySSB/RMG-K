@@ -9,7 +9,8 @@
  *
  * Each fix finds its place in the ROM by the code there, so it covers a
  * game's releases and the hacks built on them. A fix whose code isn't there
- * does nothing.
+ * does nothing. Stand-in coverage patches nothing: it's a way the emulator
+ * runs any game that has a use for it.
  */
 #ifndef CORE_GAMEFIXES_HPP
 #define CORE_GAMEFIXES_HPP
@@ -32,23 +33,36 @@
 // instruction. The US and Japanese releases, Smash Remix (+EXTRA) and 19XX.
 constexpr uint32_t CoreGameFixSmashControllerScan = 1u << 0;
 
+// Some games smooth the still picture behind a pause menu on the CPU. They have
+// the video chip draw the picture's coverage (how much of each pixel an edge
+// covers) as a picture, read that, and filter each pixel it doesn't call
+// fully covered. With the frame buffer kept out of the game's memory old bytes
+// are read there, nearly every pixel is filtered, and the menu opens seconds
+// late. The fix fills that picture with "fully covered" (M64CMD_ROM_COVERAGE).
+// It goes for any game whose ROM has the render mode that draws coverage, in
+// code or display lists, also in Yaz0 files, for the F3DEX2 microcodes. In
+// other games nothing changes.
+constexpr uint32_t CoreGameFixStandInCoverage = 1u << 1;
+
 // Every fix this version has. A match or replay with any other is refused.
-constexpr uint32_t CoreGameFixesAll = CoreGameFixSmashControllerScan;
+constexpr uint32_t CoreGameFixesAll = CoreGameFixSmashControllerScan | CoreGameFixStandInCoverage;
 
 struct CoreGameFix
 {
     // one of the CoreGameFix* bits
     uint32_t Id = 0;
-    // where the code it fixes starts in the ROM (.z64 byte order)
+    // where the code it fixes starts in the ROM (.z64 byte order), or the Yaz0
+    // file that has it
     uint32_t Offset = 0;
-    // its ROM patches, offsets in .z64 byte order, with the bytes each expects
+    // its ROM patches, offsets in .z64 byte order, with the bytes each expects;
+    // none for stand-in coverage
     std::vector<CoreGameOptionPatch> Patches;
 };
 
 // The fixes among `fixes` that have their place in this ROM image (the file's
-// bytes, in .z64, .v64 or .n64 order), with their patches. Only a game whose
-// header CoreGameFixesForGameId names gets searched. A fix whose code is in
-// the ROM more than once comes once for each copy.
+// bytes, in .z64, .v64 or .n64 order), with their patches. A fix for one game
+// is only searched where CoreGameFixesForGameId names it. A fix whose code is
+// in the ROM more than once comes once for each copy, stand-in coverage once.
 std::vector<CoreGameFix> CoreFindGameFixes(const void* image, size_t size, uint32_t fixes);
 
 // The same for a ROM file (any format the emulator opens). Empty when the
@@ -57,7 +71,8 @@ std::vector<CoreGameFix> CoreFindGameFixes(const std::filesystem::path& rom, uin
 
 // The fixes that may have a place in a game with this header's ID: the same
 // first filter Smash 64's camera smoothing and volumes use (cartridge ID
-// "AL": Super Smash Bros. and hacks that keep its header). 0 for other games.
+// "AL": Super Smash Bros. and hacks that keep its header). Stand-in coverage
+// goes by the ROM's contents, not by this. 0 for other games.
 uint32_t CoreGameFixesForGameId(const std::string& gameId);
 
 // The fixes this PC turns on offline and asks for in the lobby matches it
@@ -66,7 +81,8 @@ uint32_t CoreGetGameFixesSetting(void);
 
 // What a match on this ROM file asks for when this PC hosts it: the fixes
 // the setting turns on that may have a place in the game (by its cached
-// header). Every player in the match plays with them, whatever their setting.
+// header; for stand-in coverage by the file itself, read once). Every player in
+// the match plays with them, whatever their setting.
 uint32_t CoreGetHostGameFixes(const std::filesystem::path& rom);
 
 // Stages the fixes the next synced session (lobby match, late join, live

@@ -15,6 +15,7 @@
 #include <atomic>
 #include <cstdio>
 #include <cstring>
+#include <mutex>
 
 //
 // Local Variables
@@ -207,12 +208,146 @@ std::vector<CoreGameOptionPatch> controller_scan_patches(const RomWords& rom, si
     };
 }
 
+// The render mode that draws coverage as a picture, G_RM_VISCVG or its variants
+// with a depth source or alpha compare.
+bool is_coverage_mode(uint32_t word)
+{
+    return (word & ~uint32_t(7)) == 0x0fa54040;
+}
+
+// Whether these words (word(i), i < count) have F3DEX2 display lists that draw
+// coverage as a picture, or code that writes such lists.
+template <typename WordAt>
+bool draws_coverage(const WordAt& word, size_t count)
+{
+    for (size_t i = 0; i < count; i++)
+    {
+        const uint32_t value = word(i);
+        // a list: gsDPSetRenderMode or gsDPSetOtherMode with that mode
+        if (is_coverage_mode(value) && i > 0)
+        {
+            const uint32_t command = word(i - 1);
+            if (command == 0xe200001c || (command & 0xff00000f) == 0xef000000)
+            {
+                return true;
+            }
+        }
+        // code: lui rt, 0x0fa5 and ori (or addiu) rs, rt, 0x404x soon after, near a lui
+        // with one of the two commands (0xe200, 0xef..)
+        if ((value & 0xffe0ffff) != 0x3c000fa5)
+        {
+            continue;
+        }
+        const uint32_t reg = (value >> 16) & 31;
+        bool mode = false;
+        for (size_t k = i + 1; k < count && k <= i + 16 && !mode; k++)
+        {
+            const uint32_t next = word(k);
+            const uint32_t opcode = next >> 26;
+            mode = (opcode == 0x0d || opcode == 0x09) && ((next >> 21) & 31) == reg &&
+                   is_coverage_mode(0x0fa50000 | (next & 0xffff));
+        }
+        if (!mode)
+        {
+            continue;
+        }
+        for (size_t k = i > 48 ? i - 48 : 0; k < count && k <= i + 48; k++)
+        {
+            const uint32_t next = word(k);
+            if ((next & 0xffe0ffff) == 0x3c00e200 || (next & 0xffe0ff00) == 0x3c00ef00)
+            {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+// Unpacks the Yaz0 file at `offset`; empty when it isn't a whole one.
+std::vector<unsigned char> unpack_yaz0(const RomWords& rom, size_t offset)
+{
+    std::vector<unsigned char> out;
+    const size_t size = rom.Word(offset + 4);
+    const size_t end = rom.Size();
+    size_t at = offset + 16;
+    if (size == 0 || size > 0x1000000)
+    {
+        return out;
+    }
+    out.reserve(size);
+    while (out.size() < size)
+    {
+        if (at >= end)
+        {
+            return {};
+        }
+        const unsigned char flags = rom.Byte(at++);
+        for (int bit = 7; bit >= 0 && out.size() < size; bit--)
+        {
+            if (at + 3 > end)
+            {
+                return {};
+            }
+            if ((flags >> bit) & 1)
+            {
+                out.push_back(rom.Byte(at++));
+                continue;
+            }
+            const size_t first = rom.Byte(at++);
+            const size_t distance = ((first & 15) << 8 | rom.Byte(at++)) + 1;
+            size_t length = first >> 4;
+            length = length != 0 ? length + 2 : size_t(rom.Byte(at++)) + 18;
+            if (distance > out.size())
+            {
+                return {};
+            }
+            for (; length > 0 && out.size() < size; length--)
+            {
+                const unsigned char byte = out[out.size() - distance];
+                out.push_back(byte);
+            }
+        }
+    }
+    return out;
+}
+
+// Finds what stand-in coverage is for: at `offset`, the ROM's start or a file.
+bool find_coverage(const RomWords& rom, uint32_t& offset)
+{
+    offset = 0;
+    if (draws_coverage([&rom](size_t i) { return rom.Word(i * 4); }, rom.Size() / 4))
+    {
+        return true;
+    }
+    for (size_t at = 0x1000; at + 32 <= rom.Size(); at += 16)
+    {
+        if (rom.Word(at) != 0x59617a30) // "Yaz0"
+        {
+            continue;
+        }
+        const std::vector<unsigned char> file = unpack_yaz0(rom, at);
+        const auto word = [&file](size_t i)
+        {
+            const unsigned char* bytes = &file[i * 4];
+            return (uint32_t(bytes[0]) << 24) | (uint32_t(bytes[1]) << 16) | (uint32_t(bytes[2]) << 8) | uint32_t(bytes[3]);
+        };
+        if (draws_coverage(word, file.size() / 4))
+        {
+            offset = static_cast<uint32_t>(at);
+            return true;
+        }
+    }
+    return false;
+}
+
 std::string fix_name(uint32_t id)
 {
     switch (id)
     {
     case CoreGameFixSmashControllerScan:
         return "Smash 64 VS character select controller scan";
+    case CoreGameFixStandInCoverage:
+        return "stand-in coverage for still pictures smoothed on the CPU";
     default:
         return "game fix " + std::to_string(id);
     }
@@ -239,8 +374,13 @@ CORE_EXPORT std::vector<CoreGameFix> CoreFindGameFixes(const void* image, size_t
         return found;
     }
 
-    // Only games that may have a fix get searched: opening a ROM to list it
-    // comes through here too.
+    uint32_t where = 0;
+    if ((fixes & CoreGameFixStandInCoverage) != 0 && find_coverage(rom, where))
+    {
+        found.push_back({ CoreGameFixStandInCoverage, where, {} });
+    }
+
+    // The others are for one game each: only that gets searched.
     fixes &= CoreGameFixesForGameId(rom.GameId());
     if ((fixes & CoreGameFixSmashControllerScan) != 0)
     {
@@ -305,7 +445,30 @@ CORE_EXPORT uint32_t CoreGetHostGameFixes(const std::filesystem::path& rom)
     {
         return 0;
     }
-    return fixes & CoreGameFixesForGameId(header.GameID);
+    uint32_t ask = fixes & CoreGameFixesForGameId(header.GameID);
+    if ((fixes & CoreGameFixStandInCoverage) != 0)
+    {
+        // Only a game that has a use for it asks for it: a version without
+        // this fix can't join a match that does.
+        static std::mutex mutex;
+        static std::filesystem::path lastRom;
+        static std::filesystem::file_time_type lastTime;
+        static bool lastFound = false;
+        const std::lock_guard<std::mutex> lock(mutex);
+        std::error_code error;
+        const auto time = std::filesystem::last_write_time(rom, error);
+        if (error || rom != lastRom || time != lastTime)
+        {
+            lastFound = !CoreFindGameFixes(rom, CoreGameFixStandInCoverage).empty();
+            lastRom = rom;
+            lastTime = time;
+        }
+        if (lastFound)
+        {
+            ask |= CoreGameFixStandInCoverage;
+        }
+    }
+    return ask;
 }
 
 CORE_EXPORT void CoreSetNetplayGameFixes(uint32_t fixes)
@@ -365,6 +528,10 @@ void CoreFindOpenRomGameFixes(const void* image, size_t size)
     {
         l_OpenRomCandidates = CoreGameFixesForGameId(rom.GameId());
         l_OpenRomFixes = CoreFindGameFixes(image, size, CoreGameFixesAll);
+        for (const CoreGameFix& fix : l_OpenRomFixes)
+        {
+            l_OpenRomCandidates |= fix.Id;
+        }
     }
 }
 
@@ -390,6 +557,16 @@ void CoreApplyGameFixes(bool offline, bool synced)
     {
         if ((fix.Id & fixes) == 0)
         {
+            continue;
+        }
+        if (fix.Id == CoreGameFixStandInCoverage)
+        {
+            // in a match over the graphics plugin's own coverage too: some
+            // players' plugins write none
+            const m64p_error ret = m64p::Core.DoCommand(M64CMD_ROM_COVERAGE, synced ? 2 : 1, nullptr);
+            applied |= fix.Id;
+            CoreAddCallbackMessage(ret == M64ERR_SUCCESS ? CoreDebugMessageType::Info : CoreDebugMessageType::Error,
+                (ret == M64ERR_SUCCESS ? "Game fix on: " : "Game fix failed: ") + fix_name(fix.Id));
             continue;
         }
         std::vector<m64p_rom_patch> patches;

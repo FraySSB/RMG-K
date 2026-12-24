@@ -510,6 +510,11 @@ static bool runReplayExport(const ReplayExportOptions& options, std::string* err
         {
             for (const CoreGameFix& fix : CoreFindGameFixes(options.romPath, gameFixes))
             {
+                if (fix.Id == CoreGameFixStandInCoverage)
+                {
+                    emulator.setStandInCoverage();
+                    continue;
+                }
                 emulator.patchRom(fix.Patches);
             }
         }

@@ -620,6 +620,22 @@ bool EmulatorProxy::setExtraRam(uint32_t bytes)
     return true;
 }
 
+bool EmulatorProxy::setStandInCoverage(void)
+{
+    if (coreDoCommand == nullptr || !m_RomOpen)
+    {
+        return false;
+    }
+
+    const m64p_error result = coreDoCommand(M64CMD_ROM_COVERAGE, 2, nullptr);
+    if (result != M64ERR_SUCCESS)
+    {
+        writeLog(M64MSG_ERROR, "M64CMD_ROM_COVERAGE failed with error %d", result);
+        return false;
+    }
+    return true;
+}
+
 m64p_error EmulatorProxy::execute()
 {
     return coreDoCommand(M64CMD_EXECUTE, 0, nullptr);
