@@ -1281,6 +1281,34 @@ void gDPSetKeyGB(u32 cG, u32 sG, u32 wG, u32 cB, u32 sB, u32 wB )
 			  cG, sG, wG, cB, sB, wB );
 }
 
+// RMG-K split frame buffer mode: in one-cycle mode the RDP's TEXEL1 is TEXEL0 of the next pixel on the line. The
+// combiner shaders take the pixel's own TEXEL0 for it (glsl_CombinerProgramBuilder.cpp). True when the combiner
+// (one-cycle mode uses the second cycle's equations) reads TEXEL1 alone, so the whole rectangle can move by that pixel
+static bool _readsNextTexel()
+{
+	if (gDP.otherMode.cycleType != G_CYC_1CYCLE)
+		return false;
+	const gDPCombine & c = gDP.combine;
+	u32 texels = 0;		// bit 1: TEXEL0, bit 2: TEXEL1
+	const auto note = [&texels](u32 _mux) {
+		if (_mux == G_CCMUX_TEXEL0 || _mux == G_CCMUX_TEXEL1)
+			texels |= 1U << _mux;
+	};
+	if (c.mRGB1 < 16 && c.saRGB1 != c.sbRGB1) {		// (a - b) * c is not zero
+		note(c.saRGB1);
+		note(c.sbRGB1);
+		note(c.mRGB1 == G_CCMUX_TEXEL0_ALPHA || c.mRGB1 == G_CCMUX_TEXEL1_ALPHA ? c.mRGB1 - 7 : c.mRGB1);
+	}
+	note(c.aRGB1);
+	if (c.mA1 != G_ACMUX_0 && c.saA1 != c.sbA1) {
+		note(c.saA1);
+		note(c.sbA1);
+		note(c.mA1);
+	}
+	note(c.aA1);
+	return texels == 1U << G_CCMUX_TEXEL1;
+}
+
 void gDPTextureRectangle(f32 ulx, f32 uly, f32 lrx, f32 lry, s32 tile, s16 s, s16 t, f32 dsdx, f32 dtdy , bool flip)
 {
 	if (gDP.otherMode.cycleType == G_CYC_COPY) {
@@ -1300,6 +1328,14 @@ void gDPTextureRectangle(f32 ulx, f32 uly, f32 lrx, f32 lry, s32 tile, s16 s, s1
 	// HACK ALERT!
 	if (s == 0x4000 && (gDP.colorImage.width + gSP.textureTile[0]->uls < 512))
 		s = 0;
+
+	// (Paper Mario draws the picture behind its pause menu so, from s = -1)
+	if (FBSplit_Private() && _readsNextTexel()) {
+		if (flip)
+			t = static_cast<s16>(t + static_cast<s32>(dtdy * 32.0f));
+		else
+			s = static_cast<s16>(s + static_cast<s32>(dsdx * 32.0f));
+	}
 
 	// RMG-K exact load mapping (FBLoadMap.h): whether the tile samples a frame buffer for the texels this rectangle reads
 	FBLoadMap_BeginRect(ulx, uly, lrx, lry, _FIXED2FLOAT(s, 5), _FIXED2FLOAT(t, 5), dsdx, dtdy, flip);
