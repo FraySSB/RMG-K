@@ -1028,10 +1028,17 @@ void gDPLoadTLUT( u32 tile, u32 uls, u32 ult, u32 lrs, u32 lrt )
 	const u8 * src = _rdramView(at, u32(count) << 1);
 	FBDrawn_End();
 	address = at;
+	// RMG-K split frame buffer mode: the RDP stores each colour four times, once in each bank. Palettes are looked up in
+	// the first one; a palette drawn as a texture (a sprite's light, picked by its colours' alpha) reads all four
+	const bool allBanks = FBSplit_Private();
 	int i = 0;
 	while (i < count) {
 		for (u16 j = 0; (j < 16) && (i < count); ++j, ++i) {
-			dest[(destIdx | 0x0400) & 0x07FF] = swapword(*reinterpret_cast<const u16*>(src + (address ^ 2)));
+			const u16 color = swapword(*reinterpret_cast<const u16*>(src + (address ^ 2)));
+			const u32 to = (destIdx | 0x0400) & 0x07FF;
+			dest[to] = color;
+			if (allBanks)
+				dest[to + 1] = dest[to + 2] = dest[to + 3] = color;
 			address += 2;
 			destIdx += 4;
 		}
