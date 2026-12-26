@@ -2260,9 +2260,9 @@ constexpr int kMaxBuffers = 16;
 
 // ---- Lockstep frame buffer copies (RMGK_FBLOCK=1 with RMGK_FBSPLIT=1, Windows) ----
 // The core watches the main colour buffers during shown frames, learns the game loads behind
-// the reads and journals the copies they make (fblock.c, log in RMGK_FBLOCK_LOG). A frame that
-// learned a load runs once more, hidden, from the save before it (cold start); the journal's
-// rectangles become copies the plugin draws from a snapshot of the picture, never RDRAM bytes.
+// the reads at their first read and journals the copies they make (fblock.c, log in
+// RMGK_FBLOCK_LOG). The journal's rectangles become copies the plugin draws from a snapshot of
+// the picture, never RDRAM bytes.
 namespace fblock
 {
 using FrameBeginFn = void (*)(int);
