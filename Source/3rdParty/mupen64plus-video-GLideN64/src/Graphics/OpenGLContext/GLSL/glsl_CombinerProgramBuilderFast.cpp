@@ -443,7 +443,7 @@ public:
 				shaderPart +=
 					"#define READ_TEX(name, tex, texCoord, fbMonochrome, fbFixedAlpha)	\\\n"
 					"  {																\\\n"
-					"  if (fbMonochrome >= 3) {											\\\n"
+					"  if (fbMonochrome == 3) {											\\\n"
 					"    mediump ivec2 coord = ivec2(gl_FragCoord.xy);					\\\n"
 					"    name = texelFetch(tex, coord, 0);								\\\n"
 					"  } else {															\\\n"
@@ -457,10 +457,6 @@ public:
 					"    name.rgb = vec3(dot(vec3(0.2126, 0.7152, 0.0722), name.rgb));	\\\n"
 					"    name.a = 0.0;													\\\n"
 					"  }																\\\n"
-					"  if (fbMonochrome == 4) {	\\\n"
-					"    name.rgb = floor(floor(name.rgb * 255.0 + 0.5) / 8.0) / 31.0;	\\\n"
-					"    name.a = step(0.5 / 255.0, name.a);	\\\n"
-					"  }	\\\n"
 					"  if (fbFixedAlpha == 1) name.a = 0.825;							\\\n"
 					"  }																\n"
 					;
@@ -528,7 +524,7 @@ public:
 			m_part =
 				"#define READ_TEX(name, tex, texCoord, fbMonochrome, fbFixedAlpha)	\\\n"
 				"  {																\\\n"
-				"  if (fbMonochrome >= 3) {											\\\n"
+				"  if (fbMonochrome == 3) {											\\\n"
 				"    mediump ivec2 coord = ivec2(gl_FragCoord.xy);					\\\n"
 				"    name = texelFetch(tex, coord, 0);								\\\n"
 				"  } else {															\\\n"
@@ -541,10 +537,6 @@ public:
 				"    name.rgb = vec3(dot(vec3(0.2126, 0.7152, 0.0722), name.rgb));	\\\n"
 				"    name.a = 0.0;													\\\n"
 				"  }																\\\n"
-				"  if (fbMonochrome == 4) {	\\\n"
-				"    name.rgb = floor(floor(name.rgb * 255.0 + 0.5) / 8.0) / 31.0;	\\\n"
-				"    name.a = step(0.5 / 255.0, name.a);	\\\n"
-				"  }	\\\n"
 				"  if (fbFixedAlpha == 1) name.a = 0.825;							\\\n"
 				"  }																\n"
 				;
@@ -1054,10 +1046,6 @@ public:
 					"  if (fbMonochrome == 1) texColor = vec4(texColor.r);						\n"
 					"  else if (fbMonochrome == 2) 												\n"
 					"    texColor.rgb = vec3(dot(vec3(0.2126, 0.7152, 0.0722), texColor.rgb));	\n"
-					"  if (fbMonochrome == 4) {	\n"
-					"    texColor.rgb = floor(floor(texColor.rgb * 255.0 + 0.5) / 8.0) / 31.0;	\n"
-					"    texColor.a = step(0.5 / 255.0, texColor.a);	\n"
-					"  }	\n"
 					"  if (fbFixedAlpha == 1) texColor.a = 0.825;								\n"
 					"  return texColor;															\n"
 					"}																			\n"
@@ -1078,7 +1066,7 @@ public:
 					"lowp vec4 readTexMS(in lowp sampler2DMS mstex, in highp vec2 texCoord, in lowp int fbMonochrome, in lowp int fbFixedAlpha)	\n"
 					"{																			\n"
 					"  mediump ivec2 itexCoord;													\n"
-					"  if (fbMonochrome >= 3) {													\n"
+					"  if (fbMonochrome == 3) {													\n"
 					"    itexCoord = ivec2(gl_FragCoord.xy);									\n"
 					"  } else {																	\n"
 					"    mediump vec2 msTexSize = vec2(textureSize(mstex));						\n"
@@ -1092,10 +1080,6 @@ public:
 					"    texColor.rgb = vec3(dot(vec3(0.2126, 0.7152, 0.0722), texColor.rgb));	\n"
 					"    texColor.a = 0.0;														\n"
 					"  }																		\n"
-					"  if (fbMonochrome == 4) {	\n"
-					"    texColor.rgb = floor(floor(texColor.rgb * 255.0 + 0.5) / 8.0) / 31.0;	\n"
-					"    texColor.a = step(0.5 / 255.0, texColor.a);	\n"
-					"  }	\n"
 					"  if (fbFixedAlpha == 1) texColor.a = 0.825;								\n"
 					"  return texColor;															\n"
 					"}																			\n"
@@ -1123,10 +1107,6 @@ public:
 					"  if (fbMonochrome == 1) texColor = vec4(texColor.r);						\n"
 					"  else if (fbMonochrome == 2) 												\n"
 					"    texColor.rgb = vec3(dot(vec3(0.2126, 0.7152, 0.0722), texColor.rgb));	\n"
-					"  if (fbMonochrome == 4) {	\n"
-					"    texColor.rgb = floor(floor(texColor.rgb * 255.0 + 0.5) / 8.0) / 31.0;	\n"
-					"    texColor.a = step(0.5 / 255.0, texColor.a);	\n"
-					"  }	\n"
 					"  if (fbFixedAlpha == 1) texColor.a = 0.825;								\n"
 					"  return texColor;															\n"
 					"}																			\n"
@@ -1146,7 +1126,7 @@ public:
 					"lowp vec4 readTexMS(in lowp sampler2DMS mstex, in highp vec2 texCoord, in lowp int fbMonochrome, in lowp int fbFixedAlpha)	\n"
 					"{																			\n"
 					"  mediump ivec2 itexCoord;													\n"
-					"  if (fbMonochrome >= 3) {													\n"
+					"  if (fbMonochrome == 3) {													\n"
 					"    itexCoord = ivec2(gl_FragCoord.xy);									\n"
 					"  } else {																	\n"
 					"    mediump vec2 msTexSize = vec2(textureSize(mstex));						\n"
@@ -1160,10 +1140,6 @@ public:
 					"    texColor.rgb = vec3(dot(vec3(0.2126, 0.7152, 0.0722), texColor.rgb));	\n"
 					"    texColor.a = 0.0;														\n"
 					"  }																		\n"
-					"  if (fbMonochrome == 4) {	\n"
-					"    texColor.rgb = floor(floor(texColor.rgb * 255.0 + 0.5) / 8.0) / 31.0;	\n"
-					"    texColor.a = step(0.5 / 255.0, texColor.a);	\n"
-					"  }	\n"
 					"  if (fbFixedAlpha == 1) texColor.a = 0.825;								\n"
 					"  return texColor;															\n"
 					"}																			\n"
@@ -1246,6 +1222,7 @@ void CombinerProgramBuilderFast::_writeFragmentGlobalVariablesTex(std::stringstr
 void CombinerProgramBuilderFast::_writeFragmentHeaderReadMSTex(std::stringstream& ssShader) const
 {
 	 m_fragmentHeaderReadMSTex->write(ssShader);
+	_writeHeaderReadOwnPixel(ssShader);
 }
 
 void CombinerProgramBuilderFast::_writeFragmentHeaderReadTex(std::stringstream& ssShader) const
@@ -1280,16 +1257,19 @@ void CombinerProgramBuilderFast::_writeFragmentCorrectTexCoords(std::stringstrea
 void CombinerProgramBuilderFast::_writeFragmentReadTex0(std::stringstream& ssShader) const
 {
 	m_fragmentReadTex0->write(ssShader);
+	_writeReadOwnPixel(ssShader, 0);
 }
 
 void CombinerProgramBuilderFast::_writeFragmentReadTex1(std::stringstream& ssShader) const
 {
 	m_fragmentReadTex1->write(ssShader);
+	_writeReadOwnPixel(ssShader, 1);
 }
 
 void CombinerProgramBuilderFast::_writeFragmentReadTexCopyMode(std::stringstream& ssShader) const
 {
 	 m_fragmentReadTexCopyMode->write(ssShader);
+	_writeReadOwnPixel(ssShader, 0);
 }
 
 void CombinerProgramBuilderFast::_writeShaderClampWrapMirrorEngine(std::stringstream& ssShader) const

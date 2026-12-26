@@ -13,6 +13,8 @@ namespace glsl {
 
 u32 CombinerProgramBuilder::s_cycleType = G_CYC_1CYCLE;
 TextureConvert CombinerProgramBuilder::s_textureConvert;
+bool CombinerProgramBuilder::s_ownPixels = false;
+bool CombinerProgramBuilder::s_pixelNoise = false;
 
 /*---------------_compileCombiner-------------*/
 
@@ -348,6 +350,8 @@ graphics::CombinerProgram * CombinerProgramBuilder::buildCombinerProgram(Combine
 {
 	CombinerProgramBuilder::s_cycleType = _key.getCycleType();
 	CombinerProgramBuilder::s_textureConvert.setMode(_key.getBilerp());
+	CombinerProgramBuilder::s_ownPixels = _key.isOwnPixelsKey();
+	CombinerProgramBuilder::s_pixelNoise = _key.isPixelNoiseKey();
 
 	std::string strCombiner;
 	CombinerInputs combinerInputs(compileCombiner(_key, _color, _alpha, strCombiner));
